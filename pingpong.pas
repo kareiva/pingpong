@@ -3,7 +3,7 @@
  �Simonas Kareiva           �
  �   2000 12 22 6:30 AM     �
  � PinGPonG v0.01           �
- � questions:molotov@mp3.lt �
+ � questions:simonas@wtf.lt �
  ��������������������������ͼ
 }
 program pingpong;
@@ -23,8 +23,8 @@ PName1,PName2,pscore1s,pscore2s:string;
    ClrScr;
    writeLn('                              ����������������ͻ');
    writeLn('                              � PinGPonG v0.01 �');
-   writeLn('                              �  by  Molotov   �');
-   writeLn('                              � molotov@mp3.lt �');
+   writeLn('                              �  by  Simonas  �');
+   writeLn('                              � simonas@wtf.lt �');
    writeLn('                              ����������������ͼ');
    readkey;
    halt;
@@ -178,7 +178,7 @@ continue:=false;
           OutTextXY((Mx div 4) + (My div 4) - 25,(My div 2)-10,'PinGPonG');
           SetTextStyle(DefaultFont,HorizDir,1);
           SetColor(yellow);
-          OutTextXY((Mx div 4) + (My div 4),(My div 2)+12,'by Molotov');
+          OutTextXY((Mx div 4) + (My div 4),(My div 2)+12,'by Simonas');
           Delay(1000);
    end;
 until Keypressed;
@@ -213,7 +213,7 @@ OutTextXY((Mx div 2) - 110,(My div 3)+20,'Player 2 Controls : K/M');
 OutTextXY((Mx div 2) - 110,(My div 3)+40,'Game speed control: +/-');
 OutTextXY((Mx div 2) - 110,(My div 3)+60,'Pause the game    : [P]');
 OutTextXY((Mx div 2) - 110,(My div 3)+100,'  Author:');
-OutTextXY((Mx div 2) - 110,(My div 3)+120,'Molotov (molotov@mp3.lt)');
+OutTextXY((Mx div 2) - 110,(My div 3)+120,'Simonas (simonas@wtf.lt)');
 OutTextXY((Mx div 2) - 110,(My div 3)+150,'    Press any key...');
 readkey;
 menu_main;

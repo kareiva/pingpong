@@ -29,9 +29,6 @@ void game_reset_round(Game *game)
     game->ballDirX = (rand() % 2) ? 1 : -1;
     game->ballDirY = (rand() % 2) ? 1 : -1;
 
-    game->ballCounterX = 1;
-    game->ballCounterY = 1;
-
     game->paddle1Y = (game->maxY / 2) - (PADDLE_HEIGHT / 2);
     game->paddle2Y = (game->maxY / 2) - (PADDLE_HEIGHT / 2);
 }
@@ -46,27 +43,16 @@ void game_update(Game *game)
 
 void game_move_ball(Game *game)
 {
-    int threshold = 200 - game->gameSpeed;
-    if (threshold < 1) threshold = 1;
+    int pixelsPerFrame = game->gameSpeed / BALL_SPEED_DIVISOR;
+    if (pixelsPerFrame < 1) pixelsPerFrame = 1;
 
-    game->ballCounterX++;
-    if (game->ballCounterX > threshold)
-    {
-        game->ballX += game->ballDirX;
-        game->ballCounterX = 1;
-    }
-
-    game->ballCounterY++;
-    if (game->ballCounterY > threshold)
-    {
-        game->ballY += game->ballDirY;
-        game->ballCounterY = 1;
-    }
+    game->ballX += game->ballDirX * pixelsPerFrame;
+    game->ballY += game->ballDirY * pixelsPerFrame;
 }
 
 void game_move_paddle1_up(Game *game)
 {
-    int moveAmount = game->gameSpeed / 5;
+    int moveAmount = game->gameSpeed / PADDLE_SPEED_DIVISOR;
     if (moveAmount < 1) moveAmount = 1;
     game->paddle1Y -= moveAmount;
 
@@ -76,7 +62,7 @@ void game_move_paddle1_up(Game *game)
 
 void game_move_paddle1_down(Game *game)
 {
-    int moveAmount = game->gameSpeed / 5;
+    int moveAmount = game->gameSpeed / PADDLE_SPEED_DIVISOR;
     if (moveAmount < 1) moveAmount = 1;
     game->paddle1Y += moveAmount;
 
@@ -86,7 +72,7 @@ void game_move_paddle1_down(Game *game)
 
 void game_move_paddle2_up(Game *game)
 {
-    int moveAmount = game->gameSpeed / 5;
+    int moveAmount = game->gameSpeed / PADDLE_SPEED_DIVISOR;
     if (moveAmount < 1) moveAmount = 1;
     game->paddle2Y -= moveAmount;
 
@@ -96,7 +82,7 @@ void game_move_paddle2_up(Game *game)
 
 void game_move_paddle2_down(Game *game)
 {
-    int moveAmount = game->gameSpeed / 5;
+    int moveAmount = game->gameSpeed / PADDLE_SPEED_DIVISOR;
     if (moveAmount < 1) moveAmount = 1;
     game->paddle2Y += moveAmount;
 

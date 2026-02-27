@@ -18,6 +18,7 @@ This document outlines the complete strategy for porting PinGPong from Turbo Pas
 8. [Build System](#8-build-system)
 9. [Bug Fixes](#9-bug-fixes)
 10. [Testing Strategy](#10-testing-strategy)
+11. [Velocity System Analysis](#11-velocity-system-analysis)
 
 ---
 
@@ -1576,6 +1577,128 @@ if (game->nameInputPos < MAX_NAME_LENGTH)
 
 ---
 
+## 11. Velocity System Analysis
+
+### Problem Statement
+
+The ball moves significantly slower than the paddles in the C port. This is due to fundamental differences in how the original Pascal game loop operated versus our fixed 60 FPS raylib implementation.
+
+### Original Pascal Velocity System
+
+#### Ball Movement (lines 90-98 of pingpong.pas)
+
+```pascal
+inc(m);
+if m > 200-GameSpeed then begin
+   inc(rx,dirX);    // Move 1 pixel
+   m:=1;
+end;
+inc(n);
+if n > 200-GameSpeed then begin
+   inc(ry,dirY);    // Move 1 pixel
+   n:=1;
+end;
+```
+
+**Mechanism**: Counter `m` and `n` increment every loop iteration. When counter exceeds threshold `200-GameSpeed`, ball moves **1 pixel** and counter resets.
+
+#### Paddle Movement (lines 111, 121, 131, 141)
+
+```pascal
+dec(y1, GameSpeed div 5);   // Move GameSpeed/5 pixels
+```
+
+**Mechanism**: Paddle moves `GameSpeed / 5` pixels **each time the function is called** (on keypress detection).
+
+#### Critical Difference: Loop Timing
+
+The original Pascal game has **NO frame rate control**:
+
+```pascal
+repeat                        // Runs as fast as CPU allows
+    move_da_ball;             // Called EVERY iteration (thousands/sec)
+    if keypressed then
+        ch1:=Readkey;
+    case Upcase(ch1) of
+        'A': move_p1_up;      // Called only on keypress detection
+        ...
+    end;
+until ch1=#27;
+```
+
+### Mathematical Analysis
+
+With default `GameSpeed = 180`:
+
+| Component | Original Pascal | C Port (60 FPS) |
+|-----------|-----------------|-----------------|
+| **Ball threshold** | `200 - 180 = 20` | `200 - 180 = 20` |
+| **Loop iterations/sec** | ~10,000+ (no limit) | 60 (fixed FPS) |
+| **Ball counter increments/sec** | ~10,000 | 60 |
+| **Ball moves when** | counter > 20 | counter > 20 |
+| **Ball pixels/sec** | 10,000 / 20 = **500 px/s** | 60 / 20 = **3 px/s** |
+| **Paddle calls/sec** | ~30 (keyboard repeat) | 60 (IsKeyDown every frame) |
+| **Paddle pixels/call** | 180 / 5 = 36 | 180 / 5 = 36 |
+| **Paddle pixels/sec** | ~1,080 px/s | **2,160 px/s** |
+
+### Root Cause
+
+1. **Ball is ~166x slower**: The counter-based system was designed for a tight loop running thousands of iterations per second. At 60 FPS, the counter only increments 60 times per second.
+
+2. **Paddles are ~2x faster**: Using `IsKeyDown()` triggers movement every frame (60/sec), whereas original Pascal's `keypressed` + `ReadKey` fired at keyboard repeat rate (~30/sec).
+
+### Proposed Solutions
+
+Replace the counter-based ball movement with direct per-frame pixel movement:
+
+```c
+// Calculate ball speed in pixels per frame
+// Target: ~300-500 pixels/second at default speed
+// At 60 FPS: need ~5-8 pixels per frame
+
+void game_move_ball(Game *game)
+{
+    float speedFactor = game->gameSpeed / 30.0f;  // Scale factor
+    int pixelsPerFrame = (int)(speedFactor + 0.5f);
+    if (pixelsPerFrame < 1) pixelsPerFrame = 1;
+
+    game->ballX += game->ballDirX * pixelsPerFrame;
+    game->ballY += game->ballDirY * pixelsPerFrame;
+}
+```
+
+### Recommended Approach
+
+**Option A (Remove Counter System)** is recommended because:
+
+1. Simpler code - eliminates counter variables
+2. Predictable behavior at any frame rate
+3. Easier to tune for good gameplay feel
+4. Matches how modern games handle movement
+
+### Implementation Checklist
+
+- [x] Remove `ballCounterX` and `ballCounterY` from Game struct
+- [x] Rewrite `game_move_ball()` with direct pixel movement
+- [x] Add `BALL_SPEED_DIVISOR` constant to config.h
+- [x] Reduce paddle movement speed proportionally
+- [x] Add `PADDLE_SPEED_DIVISOR` constant to config.h
+- [x] Test and tune speed values for balanced gameplay
+- [x] Update collision detection if needed for faster ball
+
+### Speed Tuning Guidelines
+
+For balanced gameplay at 60 FPS with default GameSpeed=180:
+
+| Element | Target Speed | Pixels/Frame | Formula |
+|---------|--------------|--------------|---------|
+| Ball | ~400 px/sec | ~7 | `gameSpeed / 25` |
+| Paddle | ~400 px/sec | ~7 | `gameSpeed / 25` |
+
+Both ball and paddle should move at roughly equal speeds so players can react to the ball.
+
+---
+
 ## Summary
 
 This plan provides a complete roadmap for porting PinGPong from Turbo Pascal to C. The use of raylib (inspired by the same BGI graphics as ptcgraph) ensures a natural mapping of graphics functions while modernizing the codebase with:
@@ -1588,7 +1711,7 @@ This plan provides a complete roadmap for porting PinGPong from Turbo Pascal to 
 
 **Implementation Status: COMPLETE**
 
-All phases have been implemented and tested. The C port compiles and runs successfully on Linux.
+All phases have been implemented and tested. The C port compiles and runs successfully on Linux. The velocity system has been rewritten to use direct per-frame pixel movement (see Section 11).
 
 **Dependencies:**
 - raylib (graphics, input, audio)

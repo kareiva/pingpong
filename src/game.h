@@ -24,8 +24,6 @@ typedef struct {
     int ballY;
     int ballDirX;
     int ballDirY;
-    int ballCounterX;
-    int ballCounterY;
 
     int paddle1Y;
     int paddle2Y;
